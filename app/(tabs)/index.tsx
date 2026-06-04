@@ -1,98 +1,161 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import AnswerButton from '../../components/AnswerButton';
+import QuestionCard from '../../components/QuestionCard';
+import ProgressBar from '../../components/ProgressBar';
+
+import { perguntas } from '../../data/perguntas';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [iniciouQuiz, setIniciouQuiz] = useState(false);
+  const [indicePergunta, setIndicePergunta] = useState(0);
+  const [pontuacao, setPontuacao] = useState(0);
+  const [quizFinalizado, setQuizFinalizado] = useState(false);
+  const [respostaSelecionada, setRespostaSelecionada] = useState<string | null>(null);
+  const [mostrarResultado, setMostrarResultado] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const perguntaAtual = perguntas[indicePergunta];
+
+  const progresso =
+    ((indicePergunta + 1) / perguntas.length) * 100;
+
+  setTimeout(() => {
+    console.log('Passou 1 segundo');
+  }, 1000);
+
+  function responder(opcaoEscolhida: string) {
+    if (opcaoEscolhida === perguntaAtual.resposta) {
+      setPontuacao(pontuacao + 10);
+    }
+
+    if (indicePergunta < perguntas.length - 1) {
+      setIndicePergunta(indicePergunta + 1);
+    } else {
+      setQuizFinalizado(true);
+    }
+  }
+
+  if (quizFinalizado) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>
+          🏁 Quiz Finalizado!
+        </Text>
+
+        <Text style={styles.subtitle}>
+          Sua pontuação foi:
+        </Text>
+
+        <Text style={styles.score}>
+          {pontuacao} pontos
+        </Text>
+      </View>
+    );
+  }
+
+  if (iniciouQuiz) {
+    return (
+      <View style={styles.container}>
+
+        <Text style={styles.progressText}>
+          Pergunta {indicePergunta + 1} de {perguntas.length}
+        </Text>
+
+        <ProgressBar progresso={progresso} />
+
+        <QuestionCard
+          pergunta={perguntaAtual.pergunta}
+        />
+
+        {perguntaAtual.opcoes.map((opcao) => (
+          <AnswerButton
+            key={opcao}
+            texto={opcao}
+            onPress={() => responder(opcao)}
+          />
+        ))}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>
+        🏎️ Formula 1 Quiz
+      </Text>
+
+      <Text style={styles.subtitle}>
+        Teste seus conhecimentos sobre Fórmula 1
+      </Text>
+
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setIniciouQuiz(true)}
+      >
+        <Text style={styles.buttonText}>
+          Iniciar Quiz
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    padding: 20,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    marginBottom: 10,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  subtitle: {
+    fontSize: 18,
+    textAlign: 'center',
+    marginBottom: 30,
+  },
+
+  button: {
+    backgroundColor: '#E10600',
+    paddingHorizontal: 30,
+    paddingVertical: 15,
+    borderRadius: 10,
+  },
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+
+  option: {
+    width: '100%',
+    padding: 15,
+    borderWidth: 1,
+    marginVertical: 5,
+    borderRadius: 8,
+  },
+
+  score: {
+    fontSize: 40,
+    fontWeight: 'bold',
+    marginTop: 20,
+  },
+
+  progressText: {
+    fontSize: 18,
+    marginBottom: 10,
+    fontWeight: 'bold',
   },
 });
